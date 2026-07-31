@@ -69,7 +69,7 @@ function familiaNormalizada(solo, familia) {
   return null;
 }
 
-const FAIXAS_TIETZ_ARGILOSO = [
+export const FAIXAS_TIETZ_ARGILOSO = [
   {
     maximo: 0,
     m_tf_m4: 25,
@@ -114,7 +114,7 @@ const FAIXAS_TIETZ_ARGILOSO = [
   },
 ];
 
-const FAIXAS_TIETZ_ARENOSO = [
+export const FAIXAS_TIETZ_ARENOSO = [
   {
     maximo: 4,
     m_tf_m4: 150,
@@ -438,7 +438,11 @@ function rigidezVesic(amostra, estaca) {
 
   return {
     es_tf_m2: esTfM2,
+    rigidez_flexao_estaca_tf_m2: epIp,
+    fator_rigidez_adimensional: fatorRigidez,
     kh_tf_m3: khTfM3,
+    delta_l_m: 1,
+    area_influencia_m2: b,
     rigidez_tf_m: khTfM3 * b,
   };
 }
@@ -461,6 +465,7 @@ function rigidezTietz(amostra, estaca, profundidadeEstaca) {
   return {
     cz_tf_m3: czTfM3,
     delta_l_m: deltaL,
+    area_influencia_m2: b * deltaL,
     profundidade_reacao_m: z,
     rigidez_tf_m: czTfM3 * b * deltaL,
   };

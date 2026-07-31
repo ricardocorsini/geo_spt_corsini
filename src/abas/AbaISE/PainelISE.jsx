@@ -10,6 +10,7 @@ import ResumoISE from './components/ResumoISE';
 import TabelaMolasISE from './components/TabelaMolasISE';
 import TabelaNosISE from './components/TabelaNosISE';
 import { analisarEstacaISE, ISE_ENDPOINT } from './iseApi';
+import { baixarMemoriaCalculoMolas } from './iseMemoriaMolas';
 import { calcularMolasPelasSondagens } from './iseMolasSolo';
 import {
   ajustarMolasAoComprimento,
@@ -193,6 +194,26 @@ export default function PainelISE() {
     }));
   };
 
+  const baixarMemoriaMolas = () => {
+    setErro('');
+    try {
+      baixarMemoriaCalculoMolas({
+        formulario,
+        calculo: calculoMolas,
+        molas: molasAtivas,
+        automaticas: usandoMolasAutomaticas,
+        identificacaoObra: estado?.obra?.identificacao,
+        estacaSelecionada,
+        sondagens,
+      });
+    } catch (erroMemoria) {
+      setErro(
+        erroMemoria?.message ||
+          'Não foi possível gerar a memória de cálculo das molas.'
+      );
+    }
+  };
+
   const executarAnalise = async (evento) => {
     evento.preventDefault();
     setErro('');
@@ -344,6 +365,7 @@ export default function PainelISE() {
                 atualizarCampo('molas_automaticas', true)
               }
               onConverterManual={converterMolasParaManual}
+              onBaixarMemoria={baixarMemoriaMolas}
               onMetodoChange={(valor) => {
                 atualizarCampo('metodo_molas', valor);
                 atualizarCampo('molas_automaticas', true);

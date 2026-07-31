@@ -1,6 +1,5 @@
 const API_BASE_URL =
-  import.meta.env.VITE_ISE_API_BASE_URL ||
-  'https://api.openstruct.com.br';
+  import.meta.env.VITE_ISE_API_BASE_URL || 'http://localhost:8000';
 
 export const ISE_ENDPOINT = `${API_BASE_URL}/ise/estacas/analise-linear`;
 

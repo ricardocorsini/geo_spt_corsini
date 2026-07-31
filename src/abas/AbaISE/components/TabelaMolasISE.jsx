@@ -19,7 +19,10 @@ function Cabecalho({
   onAplicarTodas,
   onAtivarAutomaticas,
   onConverterManual,
+  onBaixarMemoria,
 }) {
+  const memoriaDisponivel = automaticas ? !calculo?.erro : true;
+
   return (
     <div className="border-b border-slate-200 bg-slate-50 px-3 py-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -43,25 +46,41 @@ function Cabecalho({
           </p>
         </div>
 
-        {automaticas ? (
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={onConverterManual}
-            className="self-start rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+            onClick={onBaixarMemoria}
+            disabled={!memoriaDisponivel}
+            className="self-start rounded border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-[10px] font-bold text-blue-800 hover:bg-blue-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+            title={
+              memoriaDisponivel
+                ? 'Baixar memória completa das molas horizontais'
+                : 'Corrija os dados das sondagens antes de gerar a memória'
+            }
           >
-            {calculo?.erro
-              ? 'Usar molas manuais'
-              : 'Copiar e editar manualmente'}
+            ↓ Memória de cálculo (.txt)
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onAtivarAutomaticas}
-            className="self-start rounded bg-emerald-700 px-2.5 py-1.5 text-[10px] font-medium text-white hover:bg-emerald-800"
-          >
-            Recalcular pelos SPTs
-          </button>
-        )}
+
+          {automaticas ? (
+            <button
+              type="button"
+              onClick={onConverterManual}
+              className="self-start rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+            >
+              {calculo?.erro
+                ? 'Usar molas manuais'
+                : 'Copiar e editar manualmente'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onAtivarAutomaticas}
+              className="self-start rounded bg-emerald-700 px-2.5 py-1.5 text-[10px] font-medium text-white hover:bg-emerald-800"
+            >
+              Recalcular pelos SPTs
+            </button>
+          )}
+        </div>
       </div>
 
       {automaticas ? (
@@ -343,6 +362,7 @@ export default function TabelaMolasISE({
   onAlterarMola,
   onAtivarAutomaticas,
   onConverterManual,
+  onBaixarMemoria,
   onMetodoChange,
   onCriterioChange,
 }) {
@@ -365,6 +385,7 @@ export default function TabelaMolasISE({
         onAplicarTodas={onAplicarTodas}
         onAtivarAutomaticas={onAtivarAutomaticas}
         onConverterManual={onConverterManual}
+        onBaixarMemoria={onBaixarMemoria}
       />
 
       {automaticas ? (
