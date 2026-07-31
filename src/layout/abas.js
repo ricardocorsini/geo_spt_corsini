@@ -1,9 +1,5 @@
 /* ============================================================================
- * ABAS — lista canônica das 7 abas do app
- *
- * Constante usada por <Tabs/> (renderiza os botões) e por <ConteudoAba/>
- * (roteia para o componente correto). Extraído das linhas 3036-3044 do
- * geospt_app.jsx.
+ * ABAS — lista canônica das 8 abas do app
  *
  * O id é a chave usada em `estado.ui.abaAtiva`.
  * ============================================================================ */
@@ -15,5 +11,6 @@ export const ABAS = [
   { id: 'analise', rotulo: '4. Análise' },
   { id: 'estacas', rotulo: '5. Estacas' },
   { id: 'capacidade', rotulo: '6. Capacidade' },
-  { id: 'saidas', rotulo: '7. Saídas' },
+  { id: 'ise', rotulo: '7. ISE' },
+  { id: 'saidas', rotulo: '8. Saídas' },
 ];
