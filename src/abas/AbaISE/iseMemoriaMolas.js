@@ -201,10 +201,13 @@ function adicionarMemoriaAutomatica(linhas, calculo, sondagens) {
 
   calculo.linhas.forEach((linha, indice) => {
     linhas.push(
-      `5.${indice + 1} NÓ N${indice + 1} — profundidade na estaca = ${numero(
+      `5.${indice + 1} NÓ N${indice + 1}${
+        linha.tipo_no === 'ponta' ? ' [PONTA — DY IMPEDIDO]' : ''
+      } — profundidade na estaca = ${numero(
         linha.profundidade_estaca_m,
         3
-      )} m; cota = ${numero(linha.cota_no_m, 3)} m`
+      )} m; cota = ${numero(linha.cota_no_m, 3)} m; ` +
+        `Δl tributário = ${numero(linha.comprimento_tributario_m, 3)} m`
     );
 
     (calculo.nomes_sondagens || []).forEach((nome) => {
@@ -273,7 +276,9 @@ function adicionarMemoriaManual(linhas, molas) {
   linhas.push('Os valores abaixo foram informados ou ajustados pelo usuário:');
   molas.forEach((mola, indice) => {
     linhas.push(
-      `  N${indice + 1}: z = ${numero(mola.profundidade_m, 3)} m; ` +
+      `  N${indice + 1}${mola.ponta ? ' [PONTA — DY IMPEDIDO]' : ''}: ` +
+        `z = ${numero(mola.profundidade_m, 3)} m; ` +
+        `Δl = ${numero(mola.comprimento_tributario_m, 3)} m; ` +
         `Kx = ${numero(mola.rigidez_tf_m, 6)} tf/m.`
     );
   });
@@ -358,7 +363,13 @@ export function gerarMemoriaCalculoMolas({
       10
     )} m⁴.`
   );
-  linhas.push('Discretização das molas: uma mola por metro interno.');
+  linhas.push(
+    'Discretização: molas nos nós internos e na ponta; Δl centrado nos nós ' +
+      'internos e igual a meio trecho na extremidade inferior.'
+  );
+  linhas.push(
+    'Condição de ponta: DY impedido; DX livre com mola horizontal; RZ livre.'
+  );
   linhas.push('');
 
   linhas.push('3. METODOLOGIA E CRITÉRIO DE ADOÇÃO');
@@ -397,14 +408,24 @@ export function gerarMemoriaCalculoMolas({
   } else {
     molas.forEach((mola, indice) => {
       linhas.push(
-        `N${indice + 1}: z = ${numero(mola.profundidade_m, 3)} m; ` +
+        `N${indice + 1}${mola.ponta ? ' [PONTA]' : ''}: ` +
+          `z = ${numero(mola.profundidade_m, 3)} m; ` +
+          `Δl = ${numero(mola.comprimento_tributario_m, 3)} m; ` +
           `Kx = ${numero(mola.rigidez_tf_m, 6)} tf/m.`
       );
     });
+    const internas = molas.slice(0, -1);
+    const ponta = molas[molas.length - 1];
     linhas.push(
-      `Vetor Kx [tf/m] = [${molas
+      `Vetor interno enviado à API [tf/m] = [${internas
         .map((mola) => numero(mola.rigidez_tf_m, 6))
         .join('; ')}]`
+    );
+    linhas.push(
+      `Mola horizontal da ponta enviada à API = ${numero(
+        ponta.rigidez_tf_m,
+        6
+      )} tf/m.`
     );
   }
   linhas.push('');
@@ -418,7 +439,10 @@ export function gerarMemoriaCalculoMolas({
     avisos.forEach((aviso, indice) => linhas.push(`${indice + 1}. ${aviso}`));
   }
   linhas.push(
-    'As molas são lineares, horizontais, independentes e aplicadas nos nós internos.'
+    'As molas são lineares, horizontais, independentes e aplicadas nos nós internos e na ponta.'
+  );
+  linhas.push(
+    'Na ponta, apenas a translação vertical DY é restringida rigidamente; DX é reagido pela mola horizontal.'
   );
   linhas.push(
     'Os resultados devem ser verificados pelo responsável técnico antes do uso em projeto.'

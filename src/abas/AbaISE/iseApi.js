@@ -37,7 +37,7 @@ export async function analisarEstacaISE(payload, { signal } = {}) {
 
     throw new Error(
       `Não foi possível conectar à API em ${API_BASE_URL}. ` +
-        'Confirme se o backend está rodando na porta 8000.'
+        'Confirme se o backend está disponível e se o CORS permite esta origem.'
     );
   }
 
@@ -57,4 +57,3 @@ export async function analisarEstacaISE(payload, { signal } = {}) {
 
   return body;
 }
-

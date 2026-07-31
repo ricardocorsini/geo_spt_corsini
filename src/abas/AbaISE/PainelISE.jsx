@@ -16,6 +16,7 @@ import {
   ajustarMolasAoComprimento,
   calcularMolasGlobaisISE,
   criarFormularioExemplo,
+  formatarNumero,
   montarPayloadISE,
 } from './iseUtils';
 
@@ -291,7 +292,7 @@ export default function PainelISE() {
   };
 
   return (
-    <div className="p-4 max-w-[1600px]">
+    <div className="w-full min-w-0 p-4">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -303,8 +304,8 @@ export default function PainelISE() {
             </span>
           </div>
           <p className="mt-0.5 max-w-3xl text-xs text-slate-500">
-            Modelo linear no plano XY com molas horizontais de metro em metro,
-            topo livre e apoio translacional rígido na ponta.
+            Modelo linear no plano XY com molas horizontais ao longo da estaca
+            e na ponta, topo livre e restrição rígida somente na direção vertical.
           </p>
           <div className="mt-1 font-mono text-[10px] text-slate-400">
             POST {ISE_ENDPOINT}
@@ -378,8 +379,8 @@ export default function PainelISE() {
 
             <div className="rounded border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900">
               <strong>Hipótese atual:</strong> existem somente molas
-              horizontais. Assim, a carga axial é transferida ao apoio vertical
-              rígido da ponta.
+              horizontais. Na ponta, DX permanece livre e é reagido pela mola;
+              apenas DY é impedido. A carga axial é transferida ao apoio vertical.
             </div>
 
             <button
@@ -390,7 +391,7 @@ export default function PainelISE() {
               {carregando && (
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
               )}
-              {carregando ? 'Analisando no PyNite…' : 'Executar análise ISE'}
+              {carregando ? 'Análise…' : 'Executar análise ISE'}
             </button>
           </div>
         </div>
@@ -401,44 +402,52 @@ export default function PainelISE() {
           <ResumoISE resultado={resultado} />
           <MolasGlobaisISE molas={resultado.molas_globais} />
 
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-[420px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_600px]">
             <ModeloEstacaSVG
               resultado={resultado}
               identificacao={formulario.identificacao}
+              cotaInicioEstaca={formulario.cota_inicio_estaca_m}
             />
-            <div className="rounded border border-slate-300 bg-white p-3">
-              <h3 className="text-sm font-bold text-slate-700">
-                Propriedades utilizadas
-              </h3>
-              <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs lg:grid-cols-3">
+            <aside className="rounded border border-slate-300 bg-white p-2 shadow-sm xl:sticky xl:top-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-slate-700">
+                  Propriedades utilizadas
+                </h3>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[16px] font-bold text-slate-500">
+                  {Object.keys(resultado.propriedades || {}).length} itens
+                </span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-1 text-[14px]">
                 {Object.entries(resultado.propriedades || {}).map(
                   ([chave, valor]) => (
                     <div
                       key={chave}
-                      className="flex justify-between gap-2 border-b border-slate-100 py-1"
+                      className="flex items-center justify-between gap-2 border-b border-slate-100 py-1"
                     >
                       <span className="truncate text-slate-500" title={chave}>
                         {chave.replaceAll('_', ' ')}
                       </span>
-                      <span className="font-mono text-slate-700">{valor}</span>
+                      <span className="shrink-0 font-mono font-semibold text-slate-700">
+                        {formatarNumero(valor, 6)}
+                      </span>
                     </div>
                   )
                 )}
               </div>
 
               {resultado.avisos?.length > 0 && (
-                <div className="mt-3 space-y-1">
-                  {resultado.avisos.map((aviso, indice) => (
-                    <div
-                      key={indice}
-                      className="border-l-4 border-amber-400 bg-amber-50 px-2 py-1 text-[11px] text-amber-900"
-                    >
-                      ⚠ {aviso}
-                    </div>
-                  ))}
-                </div>
+                <details className="mt-2 rounded border border-amber-200 bg-amber-50">
+                  <summary className="cursor-pointer px-2 py-1.5 text-[12px] font-bold text-amber-900">
+                    ⚠ Hipóteses e avisos ({resultado.avisos.length})
+                  </summary>
+                  <div className="space-y-1 border-t border-amber-200 px-2 py-1.5 text-[12px] leading-relaxed text-amber-900">
+                    {resultado.avisos.map((aviso, indice) => (
+                      <div key={indice}>{indice + 1}. {aviso}</div>
+                    ))}
+                  </div>
+                </details>
               )}
-            </div>
+            </aside>
           </div>
 
           <DiagramasISE diagramas={resultado.diagramas} />

@@ -13,6 +13,31 @@ export function profundidadesInternas(comprimento) {
   return profundidades;
 }
 
+/**
+ * Nós que recebem mola horizontal. O topo não recebe mola; os nós internos e
+ * a ponta recebem. O comprimento tributário é centrado nos nós internos e
+ * corresponde a meio trecho na extremidade inferior.
+ */
+export function dadosNosComMola(comprimento) {
+  const valor = Number(comprimento);
+  if (!Number.isFinite(valor) || valor <= 0) return [];
+
+  const profundidades = [0, ...profundidadesInternas(valor), valor];
+  return profundidades.slice(1).map((profundidade, indiceMola) => {
+    const indiceNo = indiceMola + 1;
+    const ponta = indiceNo === profundidades.length - 1;
+    const comprimentoTributario = ponta
+      ? (profundidades[indiceNo] - profundidades[indiceNo - 1]) / 2
+      : (profundidades[indiceNo + 1] - profundidades[indiceNo - 1]) / 2;
+
+    return {
+      profundidade_m: profundidade,
+      comprimento_tributario_m: comprimentoTributario,
+      ponta,
+    };
+  });
+}
+
 export function ajustarMolasAoComprimento(
   comprimento,
   molasAnteriores = [],
@@ -22,10 +47,11 @@ export function ajustarMolasAoComprimento(
     molasAnteriores.map((mola) => [mola.profundidade_m, mola.rigidez_tf_m])
   );
 
-  return profundidadesInternas(comprimento).map((profundidade) => ({
-    profundidade_m: profundidade,
+  return dadosNosComMola(comprimento).map((dadosNo) => ({
+    ...dadosNo,
     rigidez_tf_m:
-      anterioresPorProfundidade.get(profundidade) ?? String(rigidezPadrao),
+      anterioresPorProfundidade.get(dadosNo.profundidade_m) ??
+      String(rigidezPadrao),
   }));
 }
 
@@ -58,8 +84,10 @@ export function criarFormularioExemplo() {
       momento_z_tf_m: '5',
       axial_compressao_tf: '100',
     },
-    molas: [500, 750, 1000, 1250, 1500].map((rigidez, indice) => ({
+    molas: [500, 750, 1000, 1250, 1500, 1750].map((rigidez, indice) => ({
       profundidade_m: indice + 1,
+      comprimento_tributario_m: indice === 5 ? 0.5 : 1,
+      ponta: indice === 5,
       rigidez_tf_m: String(rigidez),
     })),
   };
@@ -99,10 +127,10 @@ export function montarPayloadISE(formulario) {
     { maiorQueZero: true }
   );
 
-  const profundidadesEsperadas = profundidadesInternas(comprimento);
-  if (formulario.molas.length !== profundidadesEsperadas.length) {
+  const nosComMola = dadosNosComMola(comprimento);
+  if (formulario.molas.length !== nosComMola.length) {
     throw new Error(
-      `São esperadas ${profundidadesEsperadas.length} molas para ` +
+      `São esperadas ${nosComMola.length} molas (nós internos e ponta) para ` +
         `uma estaca de ${comprimento} m.`
     );
   }
@@ -115,6 +143,12 @@ export function montarPayloadISE(formulario) {
     )
   );
 
+  if (!molas.some((rigidez) => rigidez > 0)) {
+    throw new Error(
+      'Ao menos uma mola horizontal deve ter rigidez maior que zero.'
+    );
+  }
+
   const moduloCisalhamento = numeroOpcional(
     formulario.material.modulo_cisalhamento_tf_m2,
     'Módulo de cisalhamento'
@@ -122,7 +156,8 @@ export function montarPayloadISE(formulario) {
 
   const payload = {
     comprimento_m: comprimento,
-    molas_horizontais_tf_m: molas,
+    molas_horizontais_tf_m: molas.slice(0, -1),
+    mola_horizontal_ponta_tf_m: molas[molas.length - 1],
     material: {
       modulo_elasticidade_tf_m2: numeroObrigatorio(
         formulario.material.modulo_elasticidade_tf_m2,

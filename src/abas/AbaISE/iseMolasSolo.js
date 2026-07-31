@@ -1,4 +1,4 @@
-import { profundidadesInternas } from './iseUtils';
+import { dadosNosComMola } from './iseUtils';
 
 const TF_M2_POR_MPA = 1000 / 9.80665;
 const TOLERANCIA_COTA = 1e-7;
@@ -26,13 +26,13 @@ export const RESUMOS_METODOLOGIAS_MOLAS = {
     moduloSolo: 'Es = α · K · NSPT (Teixeira e Godoy)',
     reacaoHorizontal:
       'kh = (0,65/B) · [Es·B⁴/(Ep·Ip)]^(1/12) · Es/(1−ν²) (Vesic)',
-    molaNodal: 'Kx = kh · B · 1,00 m',
+    molaNodal: 'Kx = kh · B · Δl tributário',
     unidadeFinal: 'tf/m',
   },
   tietz_spt_m: {
     moduloSolo: 'm definido pela faixa de NSPT e pelo grupo do solo',
     reacaoHorizontal: 'Cz = m · z (Waldemar Tietz)',
-    molaNodal: 'Kx = m · z · B · Δl, com Δl = 1,00 m',
+    molaNodal: 'Kx = m · z · B · Δl tributário',
     unidadeFinal: 'tf/m',
   },
 };
@@ -425,7 +425,7 @@ function propriedadesEstaca(formulario, exigirFlexao = true) {
   };
 }
 
-function rigidezVesic(amostra, estaca) {
+function rigidezVesic(amostra, estaca, deltaL) {
   const esTfM2 = amostra.es_mpa * TF_M2_POR_MPA;
   const b = estaca.largura_interacao_m;
   const epIp =
@@ -441,13 +441,18 @@ function rigidezVesic(amostra, estaca) {
     rigidez_flexao_estaca_tf_m2: epIp,
     fator_rigidez_adimensional: fatorRigidez,
     kh_tf_m3: khTfM3,
-    delta_l_m: 1,
-    area_influencia_m2: b,
-    rigidez_tf_m: khTfM3 * b,
+    delta_l_m: deltaL,
+    area_influencia_m2: b * deltaL,
+    rigidez_tf_m: khTfM3 * b * deltaL,
   };
 }
 
-function rigidezTietz(amostra, estaca, profundidadeEstaca) {
+function rigidezTietz(
+  amostra,
+  estaca,
+  profundidadeEstaca,
+  deltaL
+) {
   if (
     !Number.isFinite(amostra?.m_tf_m4) ||
     amostra.m_tf_m4 < 0
@@ -457,7 +462,6 @@ function rigidezTietz(amostra, estaca, profundidadeEstaca) {
     );
   }
 
-  const deltaL = 1;
   const z = profundidadeEstaca;
   const b = estaca.largura_interacao_m;
   const czTfM3 = amostra.m_tf_m4 * z;
@@ -582,8 +586,8 @@ export function calcularMolasPelasSondagens({
       );
     }
 
-    const linhas = profundidadesInternas(comprimento).map(
-      (profundidadeEstaca) => {
+    const linhas = dadosNosComMola(comprimento).map(
+      ({ profundidade_m: profundidadeEstaca, comprimento_tributario_m: deltaL, ponta }) => {
         const cotaNo = cotaInicio - profundidadeEstaca;
         const porSondagem = {};
 
@@ -597,8 +601,13 @@ export function calcularMolasPelasSondagens({
 
           const rigidez =
             metodo === 'tietz_spt_m'
-              ? rigidezTietz(amostra, estaca, profundidadeEstaca)
-              : rigidezVesic(amostra, estaca);
+              ? rigidezTietz(
+                  amostra,
+                  estaca,
+                  profundidadeEstaca,
+                  deltaL
+                )
+              : rigidezVesic(amostra, estaca, deltaL);
           porSondagem[nome] = {
             ...amostra,
             ...rigidez,
@@ -630,6 +639,8 @@ export function calcularMolasPelasSondagens({
           rigidezes.length;
         const linha = {
           profundidade_estaca_m: profundidadeEstaca,
+          comprimento_tributario_m: deltaL,
+          tipo_no: ponta ? 'ponta' : 'mola',
           cota_no_m: cotaNo,
           por_sondagem: porSondagem,
           sondagens_validas: validas.length,
@@ -655,6 +666,8 @@ export function calcularMolasPelasSondagens({
       linhas,
       molas_adotadas: linhas.map((linha) => ({
         profundidade_m: linha.profundidade_estaca_m,
+        comprimento_tributario_m: linha.comprimento_tributario_m,
+        ponta: linha.tipo_no === 'ponta',
         rigidez_tf_m: String(Number(linha.adotada_tf_m.toFixed(3))),
       })),
       sondagem_mais_proxima: sondagemMaisProxima,

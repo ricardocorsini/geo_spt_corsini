@@ -42,7 +42,7 @@ function Cabecalho({
             </span>
           </div>
           <p className="mt-0.5 text-[10px] text-slate-500">
-            Uma mola em DX por metro interno da estaca.
+            Molas em DX nos nós internos e na ponta; apoio rígido apenas em DY.
           </p>
         </div>
 
@@ -201,6 +201,7 @@ function TabelaAutomatica({ calculo }) {
               <th className="px-2 py-2">Nó</th>
               <th className="px-2 py-2">z estaca</th>
               <th className="px-2 py-2">Cota</th>
+              <th className="px-2 py-2 text-right">Δl</th>
               {nomes.map((nome) => (
                 <th key={nome} className="min-w-24 px-2 py-2 text-right">
                   {nome}
@@ -219,12 +220,20 @@ function TabelaAutomatica({ calculo }) {
               >
                 <td className="px-2 py-1.5 font-mono font-bold">
                   N{indice + 1}
+                  {linha.tipo_no === 'ponta' && (
+                    <div className="mt-0.5 inline-block rounded bg-amber-100 px-1 py-0.5 font-sans text-[7px] uppercase tracking-wide text-amber-800">
+                      ponta · DY
+                    </div>
+                  )}
                 </td>
                 <td className="px-2 py-1.5 font-mono">
                   {formatarNumero(linha.profundidade_estaca_m, 2)} m
                 </td>
                 <td className="px-2 py-1.5 font-mono">
                   {formatarNumero(linha.cota_no_m, 2)} m
+                </td>
+                <td className="px-2 py-1.5 text-right font-mono">
+                  {formatarNumero(linha.comprimento_tributario_m, 2)} m
                 </td>
                 {nomes.map((nome) => {
                   const resultado = linha.por_sondagem[nome];
@@ -282,7 +291,7 @@ function TabelaAutomatica({ calculo }) {
   );
 }
 
-function TabelaManual({ comprimento, molas, onAlterarMola }) {
+function TabelaManual({ molas, onAlterarMola }) {
   return (
     <div className="max-h-[420px] overflow-auto">
       <table className="w-full text-sm">
@@ -302,11 +311,15 @@ function TabelaManual({ comprimento, molas, onAlterarMola }) {
             <td className="px-3 py-2 text-xs text-slate-400">—</td>
           </tr>
 
-          {molas.map((mola, indice) => (
-            <tr
-              key={mola.profundidade_m}
-              className="border-t border-slate-200 hover:bg-slate-50"
-            >
+          {molas.map((mola, indice) => {
+            const ponta = Boolean(mola.ponta) || indice === molas.length - 1;
+            return (
+              <tr
+                key={mola.profundidade_m}
+                className={`border-t border-slate-200 hover:bg-slate-50 ${
+                  ponta ? 'bg-amber-50/60' : ''
+                }`}
+              >
               <td className="px-3 py-1.5 font-mono text-xs">
                 N{indice + 1}
               </td>
@@ -314,7 +327,19 @@ function TabelaManual({ comprimento, molas, onAlterarMola }) {
                 {formatarNumero(mola.profundidade_m, 3)}
               </td>
               <td className="px-3 py-1.5 text-xs text-slate-600">
-                Mola horizontal DX
+                {ponta ? (
+                  <>
+                    <strong className="text-amber-900">Ponta:</strong>{' '}
+                    mola DX + apoio rígido DY; Rz livre
+                  </>
+                ) : (
+                  'Mola horizontal DX'
+                )}
+                {Number.isFinite(Number(mola.comprimento_tributario_m)) && (
+                  <div className="text-[9px] text-slate-400">
+                    Δl = {formatarNumero(mola.comprimento_tributario_m, 2)} m
+                  </div>
+                )}
               </td>
               <td className="px-3 py-1">
                 <input
@@ -328,21 +353,9 @@ function TabelaManual({ comprimento, molas, onAlterarMola }) {
                   className={`${inputCls} w-full text-xs font-mono`}
                 />
               </td>
-            </tr>
-          ))}
-
-          <tr className="border-t border-slate-200 bg-amber-50">
-            <td className="px-3 py-2 font-mono text-xs">
-              N{molas.length + 1}
-            </td>
-            <td className="px-3 py-2 font-mono text-xs">
-              {formatarNumero(comprimento, 3)}
-            </td>
-            <td className="px-3 py-2 text-xs text-amber-900">
-              Ponta: X e Y impedidos; Rz livre
-            </td>
-            <td className="px-3 py-2 text-xs text-slate-400">Sem mola</td>
-          </tr>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -392,7 +405,6 @@ export default function TabelaMolasISE({
         <TabelaAutomatica calculo={calculo} />
       ) : (
         <TabelaManual
-          comprimento={comprimento}
           molas={molas}
           onAlterarMola={onAlterarMola}
         />
@@ -416,7 +428,7 @@ export default function TabelaMolasISE({
 
       {molas.length === 0 && !calculo?.erro && (
         <div className="border-t border-slate-200 px-3 py-2 text-xs text-amber-800">
-          Não há profundidades inteiras internas para receber molas.
+          Não há nós disponíveis para receber molas horizontais.
         </div>
       )}
     </section>

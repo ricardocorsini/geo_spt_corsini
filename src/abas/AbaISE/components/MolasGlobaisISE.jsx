@@ -166,9 +166,7 @@ export default function MolasGlobaisISE({ molas }) {
       </div>
 
       <div className="mt-2 border-l-4 border-amber-400 bg-amber-50 px-2.5 py-2 text-[10px] leading-relaxed text-amber-900">
-        Como o software recebe somente molas independentes, KH e KR não
-        representam o acoplamento entre translação e rotação. Utilize os eixos
-        locais equivalentes aos adotados nesta análise.
+        Utilize os eixos locais equivalentes aos adotados nesta análise.
       </div>
     </section>
   );
